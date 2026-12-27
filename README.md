@@ -1,14 +1,38 @@
 # Mouse Wheel Running — Circadian Activity Analysis
 
-Analyzes voluntary wheel-running data from multi-channel recording systems to characterize circadian rhythms, activity profiles, and behavioral patterns across individual mice.
+An exploratory analysis of voluntary wheel-running activity recorded across ten mice. The goal was to examine what the activity data could show about daily patterns, circadian rhythms, and differences between individual recording channels, without assuming known phenotypes or predefined behavioral groups.
+
+The analysis uses Python to clean and summarize the recordings, fit circadian models, compare activity profiles, and visualize patterns over time. The ten channels are treated as individual activity records; phenotype information was not available for interpretation.
+
+## Selected Visualizations
+
+### Cosinor fits
+
+Observed mean hourly activity and fitted single-component cosine curves for each channel.
+
+![Cosinor fits for ten mouse activity channels](images/cosinor_fits.png)
+
+### PCA of activity profiles
+
+An exploratory comparison of channels using standardized activity features. The first two principal components explain 91.5% of the variance in the features included in this analysis. The plot is descriptive and should not be interpreted as evidence of established behavioral or phenotypic groups.
+
+![PCA scores and feature loadings for activity profiles](images/pca_profiles.png)
+
+### Example actogram
+
+A double-plotted actogram for Channel 1, showing the distribution of activity across study days. Shading represents the light schedule used in the notebook.
+
+![Double-plotted actogram for Channel 1](images/actogram_channel_1.png)
 
 ---
 
 ## Repository Contents
+
 | File | Description |
 |------|-------------|
 | `circadian_analysis.ipynb` | Main analysis notebook — data cleaning, pivot tables, modeling, and visualization |
 | `agg.py` | Preprocessing script (reference only — raw per-day files not included) that merged raw Excel exports into `combined_channels.xlsx` |
+| `images/` | Selected figures exported from the notebook for the README |
 
 ## Data Availability and Preparation
 
@@ -27,52 +51,40 @@ Each channel sheet contains the columns `Int`, `Ch`, `Date`, `Time`, `Wheel (cou
 ## Notebook Overview (`circadian_analysis.ipynb`)
 
 ### 1. Data Loading & Cleaning
-- Reads all channel sheets from the Excel file and concatenates into a single DataFrame
-- Drops empty trailing rows, casts channel numbers back to `int`, and parses `Date`/`Time` into a combined `datetime` column
+- Reads all channel sheets from the Excel file and concatenates them into a single DataFrame.
+- Drops empty trailing rows, casts channel numbers back to `int`, and parses `Date`/`Time` into a combined `datetime` column.
 
-### 2. Pivot Tables
-- **Daily pivot** — total wheel counts per channel per calendar date
-- **Hourly pivot** — total wheel counts per channel per hour of day (0 = midnight, 23 = 11 PM)
-- Both tables are saved back to `combined_channels.xlsx` as new sheets
+### 2. Activity Summaries
+- **Daily pivot** — total wheel counts per channel per calendar date.
+- **Hourly pivot** — total wheel counts per channel per hour of day (0 = midnight, 23 = 11 PM).
+- Both tables are saved back to `combined_channels.xlsx` as new sheets.
 
-### 3. Visualization
-- Line graphs of daily and hourly activity, with each channel as a separate series
+### 3. Circadian Modeling
+- Fits a single-component cosinor curve to each channel's mean hourly activity profile.
+- Extracts three parameters per channel:
+  - **MESOR** — mean activity level (midline of the wave).
+  - **Amplitude** — magnitude of the fitted rhythm.
+  - **Acrophase** — timing of the fitted peak.
+- Reports R² goodness-of-fit and plots observed versus fitted curves.
+- Uses cyclic logistic regression to model the probability of a channel recording any activity at each hour. Hour is encoded with sine and cosine features so that 11 PM and midnight are treated as adjacent. Balanced accuracy is calculated on the same observations used to fit each model, so these values are descriptive, in-sample results rather than independent estimates of predictive performance.
 
-### 4. Cosinor Model
-- Fits a single-component cosine curve to each channel's mean hourly activity profile
-- Extracts three circadian parameters per mouse:
-  - **MESOR** — mean activity level (midline of the wave)
-  - **Amplitude** — strength of the day/night contrast
-  - **Phase** — hour of peak activity
-- Reports R² goodness-of-fit and plots observed vs. fitted curves per channel
+### 4. Exploratory Activity-Profile Comparison
+- Builds a feature set for each channel using total running volume, dark/light activity ratio, day-to-day coefficient of variation, peak activity hour, mean bout length, and number of bouts.
+- Standardizes the features and uses PCA to visualize similarities and differences among the ten channels.
+- The PCA is exploratory and descriptive. No phenotype labels or independent group definitions were available, so apparent proximity or separation in the plot should not be interpreted as established biological subtypes.
 
-### 5. Cyclic Logistic Regression
-- Models the probability of a mouse being active (running at all) at each hour of day
-- Hour is cyclically encoded using sine/cosine features so that 11 PM and midnight are treated as adjacent
-- Reports balanced accuracy per channel and plots hourly probability curves
+### 5. Zero-Activity Date Comparison
+- Identifies dates when all ten channels have zero recorded activity and excludes those dates for a comparison analysis.
+- Re-runs the cosinor, cyclic logistic regression, and PCA analyses on the filtered dataset.
+- Compares parameter estimates and model results before and after filtering. The zero-activity dates are treated as potential recording artifacts; the analysis does not establish their cause.
 
-### 6. PCA — Behavioral Profiling
-- Builds a multi-feature behavioral fingerprint for each mouse:
-  - Total running volume
-  - Dark/light activity ratio (nocturnality index)
-  - Day-to-day coefficient of variation (consistency)
-  - Peak activity hour (from cosinor)
-  - Mean bout length and number of bouts
-- Standardizes features and reduces to 2 principal components for visualization
-- Produces a scatter plot of mouse behavioral profiles and a loadings biplot
+### 6. Actograms
+- Plots a double-plotted actogram for each channel showing activity across the study days.
+- Dark-phase shading is based on the light schedule specified in the notebook (lights off at 19:00, lights on at 07:00).
 
-### 7. Artifact Removal & Model Re-Run
-- Identifies and removes zero-activity days (likely equipment/husbandry artifacts)
-- Re-runs cosinor, logistic regression, and PCA on the cleaned dataset
-- Compares parameter estimates and model accuracy before and after cleaning
-
-### 8. Actograms
-- Plots a double-plotted actogram for each mouse showing hour-by-hour activity across all study days
-- Dark phase shading based on vivarium light schedule (lights off at 19:00, lights on at 07:00)
-
-### 9. Correlation Heatmap
-- Computes pairwise Pearson correlations of daily activity totals across all 10 channels
-- Visualized as an annotated heatmap to identify shared environmental influences or individual differences
+### 7. Correlation Heatmap
+- Computes pairwise Pearson correlations of daily activity totals across the ten channels.
+- Visualizes the correlations in an annotated heatmap to describe how channel activity patterns covary. Correlation alone does not establish shared environmental causes.
 
 ---
 
@@ -98,11 +110,9 @@ pip install pandas numpy scipy scikit-learn matplotlib seaborn openpyxl
 
 ## Usage
 
-1. Recreate or obtain `combined_channels.xlsx` as described in [Data Availability and Preparation](#data-availability-and-preparation), then place it in the same directory as `circadian_analysis.ipynb`
-2. Open the notebook and run all cells in order
-3. Pivot table sheets (`pv_daily`, `pv_hourly`) will be written back to the Excel file
-4. All plots render inline; no output files are saved by default
+1. Recreate or obtain `combined_channels.xlsx` as described in [Data Availability and Preparation](#data-availability-and-preparation), then place it in the same directory as `circadian_analysis.ipynb`.
+2. Open the notebook and run all cells in order.
+3. Pivot table sheets (`pv_daily`, `pv_hourly`) will be written back to the Excel file.
+4. Plots render inline in the notebook; the selected figures in `images/` are exported copies for the README.
 
-The cyclic logistic regression balanced-accuracy values are calculated on the same observations used to fit each model. Treat them as descriptive, in-sample results rather than independent estimates of predictive performance.
-
-> **Note:** The artifact-removal section splits data at `2022-01-14`. Adjust this cutoff date and the vivarium light schedule (`lights_off=19`, `lights_on=7`) to match your experimental setup before re-running models.
+The artifact-removal section splits data at `2022-01-14`. Adjust this cutoff date and the vivarium light schedule (`lights_off=19`, `lights_on=7`) to match the experimental setup before re-running the models.
