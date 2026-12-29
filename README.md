@@ -37,7 +37,11 @@ A double-plotted actogram for Channel 1, showing the distribution of activity ac
 
 ## Data Availability and Preparation
 
-The raw per-day Excel exports and the generated `combined_channels.xlsx` workbook are not included in this repository. The workbook is an input required by the analysis notebook.
+### Data Collection
+
+Voluntary wheel-running activity was recorded across ten mouse recording channels at nominal five-minute intervals. The recordings were exported on four collection dates: December 8, December 10, and December 28, 2021, and January 20, 2022 (study days 1, 3, 20, and 44, respectively). These dates identify the exports, not four isolated days of activity. The dated files contain timestamped wheel counts and cumulative wheel counts, with records from multiple channels in each export.
+
+The original exports and generated workbooks are not included in this repository. The preprocessing code documents how the analysis input was prepared.
 
 ### Preprocessing Pipeline
 
@@ -51,14 +55,33 @@ flowchart TD
     F --> G[Statistical analysis and visualizations]
 ```
 
-To recreate the combined workbook:
+**Step 1: Separate recording channels (`raw_data_processing/separate_channels.ipynb`)**
 
-1. Place the original dated Excel exports in the repository root.
-2. Run `raw_data_processing/separate_channels.ipynb` from the repository root or the preprocessing directory. It writes the channel-separated workbooks to the repository root.
-3. From the repository root, run `python raw_data_processing/agg.py`. The script reads the `Channel_1` through `Channel_10` sheets from the intermediate workbooks and writes `combined_channels.xlsx` to the repository root.
-4. Open `circadian_analysis.ipynb` from the repository root to run the analysis.
+- Read the four original dated Excel exports, skipping the first 26 rows of export metadata.
+- Group the records in each export by channel number (`Ch`).
+- Split the original timestamp into separate `Date` and `Time` columns.
+- Write one intermediate workbook per export, with a separate sheet for each recording channel (`Channel_1` through `Channel_10`).
 
-The original exports, intermediate workbooks, and combined workbook are kept locally and are not distributed in this repository.
+**Step 2: Combine and organize recordings (`raw_data_processing/agg.py`)**
+
+- Read only the channel-separated intermediate workbooks and check that each contains the expected ten channel sheets and six columns per sheet.
+- Standardize date formatting and concatenate the records belonging to the same channel across the four exports.
+- Sort each channel's records chronologically using the combined date and time.
+- Save the ten consolidated channel sheets in a single workbook, `combined_channels.xlsx`.
+
+These preprocessing steps organize the recorded data without performing the statistical modeling or zero-activity date filtering, which take place in the main analysis notebook.
+
+**Step 3: Begin the main analysis (`circadian_analysis.ipynb`)**
+
+The combined workbook is the input to the main notebook, where activity summaries, statistical models, and visualizations are generated.
+
+To reproduce the preprocessing locally, place the original dated Excel exports in the repository root, run `raw_data_processing/separate_channels.ipynb` from the repository root or preprocessing directory, then run the following command from the repository root:
+
+```bash
+python raw_data_processing/agg.py
+```
+
+The intermediate workbooks and final combined workbook are written to the repository root. Open `circadian_analysis.ipynb` from that directory after preprocessing is complete. All Excel files are kept locally and are not distributed in this repository.
 
 The notebook then adds two derived sheets to the workbook:
 - `pv_daily` — Daily total wheel counts per channel
