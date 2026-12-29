@@ -1,70 +1,53 @@
-# Note: This script was used locally to merge raw per-day Excel exports
-# (not included in this repo) into combined_channels.xlsx. Included here
-# for transparency into the preprocessing pipeline.
+# Merge the channel-separated Excel exports produced by the preprocessing
+# notebook into one chronologically sorted workbook. Raw data is not included.
 
 import pandas as pd
 from pathlib import Path
 
-# Folder containing the raw per-day Excel exports
+# Folder containing the channel-separated Excel exports
 folder = Path("path/to/your/data")
-
-# Find all .xlsx files
-# Find all .xlsx files except temporary Excel lock files
-files = sorted(
-    f for f in folder.glob("*.xlsx")
-    if not f.name.startswith("~$")
-)
-# Output file
 output_file = folder / "combined_channels.xlsx"
 
-# Store merged data
-combined_data = {}
-
-# Process Channel_1 -> Channel_10
-for i in range(1, 11):
-    sheet_name = f"Channel_{i}"
-    dfs = []
-
-    # Read same sheet from every workbook
-    for file in files:
-        print(f"Reading {sheet_name} from {file.name}")
-
-        df = pd.read_excel(file, sheet_name=sheet_name)
-
-        # Standardize column names
-        df.columns = [
-            "Int",
-            "Ch",
-            "Date",
-            "Time",
-            "Wheel (counts)",
-            "Wheel Accum (counts)"
-        ]
-
-        df["Date"] = pd.to_datetime(df["Date"], errors="coerce").dt.strftime("%m/%d/%Y")
-
-        dfs.append(df)
-
-    # Combine all data
-    combined_df = pd.concat(dfs, ignore_index=True)
-
-    # Create datetime for sorting
-    combined_df["Datetime"] = pd.to_datetime(
-        combined_df["Date"].astype(str) + " " +
-        combined_df["Time"].astype(str),
-        errors="coerce"
+# Select only the intermediate workbooks, not the original dated exports,
+# Excel lock files, or this script's own output.
+files = sorted(
+    f for f in folder.glob("day_*_channels_seperated.xlsx")
+    if not f.name.startswith("~$") and f != output_file
+)
+if not files:
+    raise FileNotFoundError(
+        f"No channel-separated Excel exports found in {folder}. "
+        "Run the preprocessing notebook first and check the folder path."
     )
 
-    # Sort chronologically
-    combined_df = combined_df.sort_values("Datetime")
+sheet_names = [f"Channel_{i}" for i in range(1, 11)]
+columns = ["Int", "Ch", "Date", "Time", "Wheel (counts)", "Wheel Accum (counts)"]
+combined_data = {name: [] for name in sheet_names}
 
-    # Remove helper column
-    combined_df = combined_df.drop(columns="Datetime")
+for file in files:
+    with pd.ExcelFile(file, engine="openpyxl") as workbook:
+        missing = set(sheet_names) - set(workbook.sheet_names)
+        if missing:
+            raise ValueError(f"{file.name} is missing sheets: {', '.join(sorted(missing))}")
+        for sheet_name in sheet_names:
+            print(f"Reading {sheet_name} from {file.name}")
+            df = workbook.parse(sheet_name)
+            if len(df.columns) != len(columns):
+                raise ValueError(f"{file.name}: {sheet_name} does not have the expected six columns")
+            df.columns = columns
+            df["Date"] = pd.to_datetime(df["Date"], errors="coerce").dt.strftime("%m/%d/%Y")
+            combined_data[sheet_name].append(df)
 
-    # Save into dictionary
-    combined_data[sheet_name] = combined_df
+# Combine and sort the corresponding channel records.
+for sheet_name in sheet_names:
+    df = pd.concat(combined_data[sheet_name], ignore_index=True)
+    df["Datetime"] = pd.to_datetime(
+        df["Date"].astype(str) + " " + df["Time"].astype(str),
+        format="%m/%d/%Y %H:%M:%S", errors="coerce"
+    )
+    df = df.sort_values("Datetime").drop(columns="Datetime")
+    combined_data[sheet_name] = df
 
-# Write final workbook
 with pd.ExcelWriter(output_file, engine="openpyxl") as writer:
     for sheet_name, df in combined_data.items():
         df.to_excel(writer, sheet_name=sheet_name, index=False)
