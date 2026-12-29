@@ -1,22 +1,17 @@
-day_1_channels_seperated.xlsx
-day_3_channels_seperated.xlsx
-day_20_channels_seperated.xlsx
-day_44_channels_seperated.xlsx
-day1.12.8.21.csv
-day3.12.10.21.csv
-day20.12.28.21.csv
-day44.1.20.22.csv
-mosue_running.ipynb
-agg.py
-~$combined_channels.xlsx
-~$day_1_channels_seperated.xlsx
-~$day_3_channels_seperated.xlsx
-~$day_20_channels_seperated.xlsx
-.DS_Store
-~$*.xlsx
-~$*.csv
-~$*.csv
+# Raw and generated data (including preprocessing subdirectories)
+*.csv
+*.xlsx
+*.xls
+
+# Temporary Excel files
+~$*
+
+# Python and Jupyter generated files
 __pycache__/
-*.pyc
+*.py[cod]
 .ipynb_checkpoints/
-combined_channels.xlsx
+.venv/
+venv/
+
+# macOS metadata
+.DS_Store
