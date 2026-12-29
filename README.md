@@ -31,14 +31,34 @@ A double-plotted actogram for Channel 1, showing the distribution of activity ac
 | File | Description |
 |------|-------------|
 | `circadian_analysis.ipynb` | Main analysis notebook — data cleaning, pivot tables, modeling, and visualization |
-| `agg.py` | Preprocessing script (reference only — raw per-day files not included) that merged raw Excel exports into `combined_channels.xlsx` |
+| `raw_data_processing/separate_channels.ipynb` | Separates the original dated Excel exports into individual channel sheets |
+| `raw_data_processing/agg.py` | Merges channel-separated workbooks into `combined_channels.xlsx` |
 | `images/` | Selected figures exported from the notebook for the README |
 
 ## Data Availability and Preparation
 
 The raw per-day Excel exports and the generated `combined_channels.xlsx` workbook are not included in this repository. The workbook is an input required by the analysis notebook.
 
-The included `agg.py` script documents how the workbook was assembled from the original per-day exports. To recreate it, update the `folder` path in `agg.py` to the directory containing those exports, then run the script. It reads the `Channel_1` through `Channel_10` sheets from each workbook and writes a combined workbook with those ten channel sheets. Place the resulting `combined_channels.xlsx` in the same directory as `circadian_analysis.ipynb` before running the notebook.
+### Preprocessing Pipeline
+
+```mermaid
+flowchart TD
+    A[Original dated Excel exports] --> B[separate_channels.ipynb]
+    B --> C[Channel-separated workbooks]
+    C --> D[agg.py]
+    D --> E[combined_channels.xlsx]
+    E --> F[circadian_analysis.ipynb]
+    F --> G[Statistical analysis and visualizations]
+```
+
+To recreate the combined workbook:
+
+1. Place the original dated Excel exports in the repository root.
+2. Run `raw_data_processing/separate_channels.ipynb` from the repository root or the preprocessing directory. It writes the channel-separated workbooks to the repository root.
+3. From the repository root, run `python raw_data_processing/agg.py`. The script reads the `Channel_1` through `Channel_10` sheets from the intermediate workbooks and writes `combined_channels.xlsx` to the repository root.
+4. Open `circadian_analysis.ipynb` from the repository root to run the analysis.
+
+The original exports, intermediate workbooks, and combined workbook are kept locally and are not distributed in this repository.
 
 The notebook then adds two derived sheets to the workbook:
 - `pv_daily` — Daily total wheel counts per channel
