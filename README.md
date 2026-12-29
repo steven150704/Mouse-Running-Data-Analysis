@@ -133,21 +133,13 @@ Each channel sheet contains the columns `Int`, `Ch`, `Date`, `Time`, `Wheel (cou
 
 ## Requirements
 
-```
-pandas
-numpy
-scipy
-scikit-learn
-matplotlib
-seaborn
-openpyxl
-```
-
-Install with:
+Install the Python dependencies from the repository root:
 
 ```bash
-pip install pandas numpy scipy scikit-learn matplotlib seaborn openpyxl
+pip install -r requirements.txt
 ```
+
+The requirements file includes the libraries needed for preprocessing, statistical analysis, visualization, Excel file handling, and Jupyter notebooks.
 
 ---
 
