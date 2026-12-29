@@ -4,8 +4,10 @@
 import pandas as pd
 from pathlib import Path
 
-# Folder containing the channel-separated Excel exports
-folder = Path("path/to/your/data")
+# The preprocessing notebook writes the channel-separated workbooks to
+# the repository root, which is also where the main notebook reads its input.
+# Resolving relative to this script makes the command independent of cwd.
+folder = Path(__file__).resolve().parent.parent
 output_file = folder / "combined_channels.xlsx"
 
 # Select only the intermediate workbooks, not the original dated exports,
