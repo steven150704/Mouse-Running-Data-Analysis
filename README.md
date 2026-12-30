@@ -35,12 +35,16 @@ A 24-hour actogram for Channel 1 after excluding zero-activity dates. Each row r
 | `raw_data_processing/agg.py` | Merges channel-separated workbooks into `data/combined_channels.xlsx` |
 | `data/` | Local input, intermediate and combined workbooks; includes synthetic format examples in `data/examples/` |
 | `images/` | Selected figures exported from the notebook for the README |
+| `requirements.txt` | Python dependencies for preprocessing and analysis |
+| `.gitignore` | Excludes raw and generated data while allowing the synthetic examples |
 
 ## Data Availability and Preparation
 
 ### Data Collection
 
-Voluntary wheel-running activity was recorded across ten mouse recording channels at nominal five-minute intervals. The recordings were exported on four collection dates: December 8, December 10, and December 28, 2021, and January 20, 2022 (study days 1, 3, 20, and 44, respectively). These dates identify the exports, not four isolated days of activity. The instrument exported CSV files containing timestamped wheel counts and cumulative wheel counts, with records from multiple channels in each export. The CSVs were converted to Excel workbooks for convenient inspection; those Excel copies are the inputs to the preprocessing notebook.
+Voluntary wheel-running activity was recorded across ten mouse recording channels at nominal five-minute intervals. The combined dataset contains 144,170 observations (14,417 per channel) before zero-activity date filtering. The recordings were exported on four collection dates: December 8, December 10, and December 28, 2021, and January 20, 2022 (study days 1, 3, 20, and 44, respectively). These dates identify the exports, not four isolated days of activity. The instrument exported CSV files containing timestamped wheel counts and cumulative wheel counts, with records from multiple channels in each export. The CSVs were converted to Excel workbooks for convenient inspection; those Excel copies are the inputs to the preprocessing notebook.
+
+**Wheel-count measurements:** Each observation represents the number of wheel revolutions recorded during a nominal five-minute interval. The `Wheel (counts)` column represents the number of revolutions during an individual recording interval, while `Wheel Accum (counts)` represents the cumulative number of revolutions. For example, an interval count of 5 means that the wheel turned five times during that interval. All analyses use interval counts rather than cumulative counts.
 
 The original CSV exports, their Excel copies, and actual generated workbooks are not included in this repository. Keep them locally in `data/`. The only data files tracked on GitHub are the small, synthetic examples below.
 
@@ -147,7 +151,7 @@ These examples illustrate the file transformation only. They are isolated in `da
 
 ### 2. Activity Summaries
 - **Daily pivot** — total wheel counts per channel per calendar date.
-- **Hourly pivot** — total wheel counts per channel per hour of day (0 = midnight, 23 = 11 PM).
+- **Hourly pivot** — total wheel counts per channel per clock hour, aggregated across all dates (0 = midnight, 23 = 11 PM).
 - Both tables are saved back to `data/combined_channels.xlsx` as new sheets.
 
 ### 3. Circadian Modeling
@@ -157,16 +161,25 @@ These examples illustrate the file transformation only. They are isolated in `da
   - **Amplitude** — magnitude of the fitted rhythm.
   - **Acrophase** — timing of the fitted peak.
 - Reports R² goodness-of-fit and plots observed versus fitted curves.
-- Uses cyclic logistic regression to model the probability of a channel recording any activity at each hour. Hour is encoded with sine and cosine features so that 11 PM and midnight are treated as adjacent. Balanced accuracy is calculated on the same observations used to fit each model, so these values are descriptive, in-sample results rather than independent estimates of predictive performance.
+- Uses cyclic logistic regression to model the probability of any activity for a given channel, calendar date, and clock hour. An hour is classified as active if its total wheel count is greater than zero. Hour is encoded with sine and cosine features so that 11 PM and midnight are treated as adjacent. Balanced accuracy is calculated on the same observations used to fit each model, so these values are descriptive, in-sample results rather than independent estimates of predictive performance.
 
 ### 4. Exploratory Activity-Profile Comparison
-- Builds a feature set for each channel using total running volume, dark/light activity ratio, day-to-day coefficient of variation, peak activity hour, mean bout length, and number of bouts.
-- Standardizes the features and uses PCA to visualize similarities and differences among the ten channels.
-- The PCA is exploratory and descriptive. No phenotype labels or independent group definitions were available, so apparent proximity or separation in the plot should not be interpreted as established biological subtypes.
+Six features are calculated for each recording channel:
+
+- Total wheel revolutions.
+- Dark-to-light activity ratio.
+- Day-to-day coefficient of variation.
+- Peak activity hour.
+- Mean length of consecutive active intervals.
+- Number of sequences of consecutive active intervals.
+
+An interval is classified as active when at least one wheel revolution is recorded. Consecutive active intervals are grouped into sequences, with a zero-count interval or a recording gap greater than 7.5 minutes marking the end of a sequence. Mean sequence length is expressed in the number of active intervals. These features characterize patterns of voluntary wheel activity rather than the duration of continuous exercise. They correspond to `mean_bout_length` and `n_bouts` in the notebook.
+
+The features are standardized before PCA to visualize similarities and differences among the ten channels. The PCA is exploratory and descriptive. No phenotype labels or independent group definitions were available, so apparent proximity or separation in the plot should not be interpreted as established biological subtypes.
 
 ### 5. Zero-Activity Date Comparison
-- Identifies dates when all ten channels have zero recorded activity and excludes those dates for a comparison analysis.
-- Re-runs the cosinor, cyclic logistic regression, and PCA analyses on the filtered dataset.
+- Identifies dates when all ten channels have zero recorded activity and excludes those dates for a sensitivity analysis: January 4, January 19, and January 27, 2022.
+- Re-runs the cosinor, cyclic logistic regression, and PCA analyses on the filtered dataset. The first two principal components explain 91.5% of standardized feature variance in the original dataset and 88.6% after filtering.
 - Compares parameter estimates and model results before and after filtering. The zero-activity dates are treated as potential recording artifacts; the analysis does not establish their cause.
 
 ### 6. Actograms
@@ -174,7 +187,7 @@ These examples illustrate the file transformation only. They are isolated in `da
 - Dark-phase shading is based on the light schedule specified in the notebook (lights off at 19:00, lights on at 07:00).
 
 ### 7. Correlation Heatmap
-- Computes pairwise Pearson correlations of daily activity totals across the ten channels.
+- Computes pairwise Pearson correlations of daily activity totals across the ten channels using the original dataset, including the zero-activity dates.
 - Visualizes the correlations in an annotated heatmap to describe how channel activity patterns covary. Correlation alone does not establish shared environmental causes.
 
 ---
@@ -194,7 +207,13 @@ The requirements file includes the libraries needed for preprocessing, statistic
 ## Usage
 
 1. Recreate or obtain `combined_channels.xlsx` as described in [Data Availability and Preparation](#data-availability-and-preparation), then place it in `data/`.
-2. Open `circadian_analysis.ipynb` from the repository root and run all cells in order.
+2. Launch Jupyter from the repository root:
+
+   ```bash
+   jupyter notebook
+   ```
+
+   Open `circadian_analysis.ipynb` and run all cells in order.
 3. Pivot table sheets (`pv_daily`, `pv_hourly`) will be written back to `data/combined_channels.xlsx`.
 4. Plots render inline in the notebook; the selected figures in `images/` are exported copies for the README.
 
