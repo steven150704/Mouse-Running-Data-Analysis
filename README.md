@@ -8,21 +8,21 @@ The analysis uses Python to clean and summarize the recordings, fit circadian mo
 
 ### Cosinor fits
 
-Observed mean hourly activity and fitted single-component cosine curves for each channel.
+Observed mean wheel counts per five-minute interval, grouped by clock hour, and fitted single-component cosine curves for each channel. The original dataset includes the zero-activity dates.
 
 ![Cosinor fits for ten mouse activity channels](images/cosinor_fits.png)
 
 ### PCA of activity profiles
 
-An exploratory comparison of channels using standardized activity features. The first two principal components explain 91.5% of the variance in the features included in this analysis. The plot is descriptive and should not be interpreted as evidence of established behavioral or phenotypic groups.
+An exploratory comparison of channels using standardized activity features from the original dataset (including zero-activity dates). The first two principal components explain 91.5% of the variance in the features included in this analysis. The plot is descriptive and should not be interpreted as evidence of established behavioral or phenotypic groups.
 
 ![PCA scores and feature loadings for activity profiles](images/pca_profiles.png)
 
 ### Example actogram
 
-A double-plotted actogram for Channel 1, showing the distribution of activity across study days. Shading represents the light schedule used in the notebook.
+A 24-hour actogram for Channel 1 after excluding zero-activity dates. Each row represents one retained study day; the hourly bars are scaled to that day's maximum. Shading indicates the assumed dark phase (19:00–07:00).
 
-![Double-plotted actogram for Channel 1](images/actogram_channel_1.png)
+![24-hour actogram for Channel 1 after excluding zero-activity dates](images/actogram_channel_1.png)
 
 ---
 
@@ -103,7 +103,7 @@ Each channel sheet contains the columns `Int`, `Ch`, `Date`, `Time`, `Wheel (cou
 - Both tables are saved back to `combined_channels.xlsx` as new sheets.
 
 ### 3. Circadian Modeling
-- Fits a single-component cosinor curve to each channel's mean hourly activity profile.
+- Fits a single-component cosinor curve to each channel's mean five-minute wheel counts grouped by clock hour.
 - Extracts three parameters per channel:
   - **MESOR** — mean activity level (midline of the wave).
   - **Amplitude** — magnitude of the fitted rhythm.
@@ -122,7 +122,7 @@ Each channel sheet contains the columns `Int`, `Ch`, `Date`, `Time`, `Wheel (cou
 - Compares parameter estimates and model results before and after filtering. The zero-activity dates are treated as potential recording artifacts; the analysis does not establish their cause.
 
 ### 6. Actograms
-- Plots a double-plotted actogram for each channel showing activity across the study days.
+- Plots a 24-hour actogram for each channel, using the dates retained after excluding all-channel zero-activity dates. Hourly counts are normalized to each day's maximum.
 - Dark-phase shading is based on the light schedule specified in the notebook (lights off at 19:00, lights on at 07:00).
 
 ### 7. Correlation Heatmap
