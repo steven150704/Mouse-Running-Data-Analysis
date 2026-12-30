@@ -33,7 +33,7 @@ A 24-hour actogram for Channel 1 after excluding zero-activity dates. Each row r
 | `circadian_analysis.ipynb` | Main analysis notebook: data cleaning, pivot tables, modeling, and visualization |
 | `raw_data_processing/separate_channels.ipynb` | Separates the dated Excel copies of the original CSV exports into individual channel sheets |
 | `raw_data_processing/agg.py` | Merges channel-separated workbooks into `data/combined_channels.xlsx` |
-| `data/` | Local input, intermediate and combined workbooks; includes synthetic format examples in `data/examples/` |
+| `data/` | Raw CSV exports, converted Excel inputs, channel-separated intermediates, combined workbook, and synthetic examples |
 | `images/` | Selected figures exported from the notebook for the README |
 | `requirements.txt` | Python dependencies for preprocessing and analysis |
 | `.gitignore` | Excludes raw and generated data while allowing the synthetic examples |
@@ -52,9 +52,9 @@ The original CSV exports, their Excel copies, and actual generated workbooks are
 
 ```mermaid
 flowchart TD
-    R[Original dated CSV exports] --> A[data/ - converted Excel workbooks]
+    R[data/raw/csv/ - original dated CSV exports] --> A[data/raw/xlsx/ - converted Excel workbooks]
     A --> B[separate_channels.ipynb]
-    B --> C[data/ - channel-separated workbooks]
+    B --> C[data/channel_seperated/ - channel-separated workbooks]
     C --> D[agg.py]
     D --> E[data/combined_channels.xlsx]
     E --> F[circadian_analysis.ipynb]
@@ -63,14 +63,14 @@ flowchart TD
 
 **Step 1: Separate recording channels (`raw_data_processing/separate_channels.ipynb`)**
 
-- Read the four dated Excel copies from `data/`, skipping the first 26 rows of export metadata.
+- Read the four dated Excel copies from `data/raw/xlsx/`, skipping the first 26 rows of export metadata.
 - Group the records in each export by channel number (`Ch`).
 - Split the original timestamp into separate `Date` and `Time` columns.
-- Write one intermediate workbook per export to `data/`, with a separate sheet for each recording channel (`Channel_1` through `Channel_10`).
+- Write one intermediate workbook per export to `data/channel_seperated/`, with a separate sheet for each recording channel (`Channel_1` through `Channel_10`).
 
 **Step 2: Combine and organize recordings (`raw_data_processing/agg.py`)**
 
-- Read only the channel-separated intermediate workbooks and check that each contains the expected ten channel sheets and six columns per sheet.
+- Read only the channel-separated intermediate workbooks from `data/channel_seperated/` and check that each contains the expected ten channel sheets and six columns per sheet.
 - Standardize date formatting and concatenate the records belonging to the same channel across the four exports.
 - Sort each channel's records chronologically using the combined date and time.
 - Save the ten consolidated channel sheets in a single workbook, `data/combined_channels.xlsx`.
@@ -81,24 +81,32 @@ These preprocessing steps organize the recorded data without performing the stat
 
 The combined workbook is the input to the main notebook, where activity summaries, statistical models, and visualizations are generated.
 
-To reproduce the preprocessing locally, open each original CSV and save it as an Excel workbook (`.xlsx`), preserving the 26 metadata rows and the five named data columns shown in the example below. The unused trailing CSV delimiter does not belong in the Excel table. Ensure the `Time` column is stored as Excel timestamps. Place the four converted workbooks in `data/` using the filenames shown below (or update the input filenames in the preprocessing notebook for a different dataset). Run `raw_data_processing/separate_channels.ipynb` from the repository root or preprocessing directory, then run the following command from the repository root:
+To reproduce the preprocessing locally, open each original CSV and save it as an Excel workbook (`.xlsx`), preserving the 26 metadata rows and the five named data columns shown in the example below. The unused trailing CSV delimiter does not belong in the Excel table. Ensure the `Time` column is stored as Excel timestamps. Store original CSVs in `data/raw/csv/`. Place the four converted workbooks in `data/raw/xlsx/` using the filenames shown below (or update the input filenames in the preprocessing notebook for a different dataset). Check that the preprocessing code uses the reorganized input and output paths (adjust them locally if needed). Run `raw_data_processing/separate_channels.ipynb` from the repository root or preprocessing directory, then run the following command from the repository root:
 
 ```bash
 python raw_data_processing/agg.py
 ```
 
-The intermediate workbooks and final combined workbook are written to `data/`. Open `circadian_analysis.ipynb` from the repository root after preprocessing is complete. The expected local layout is:
+The intermediate workbooks belong in `data/channel_seperated/` and the final combined workbook in `data/`. Open `circadian_analysis.ipynb` from the repository root after preprocessing is complete. The expected local layout is:
 
 ```text
 data/
-├── day1.12.8.21.xlsx                  # converted CSV exports (local only)
-├── day3.12.10.21.xlsx
-├── day20.12.28.21.xlsx
-├── day44.1.20.22.xlsx
-├── day_1_channels_seperated.xlsx       # generated in step 1 (local only)
-├── day_3_channels_seperated.xlsx
-├── day_20_channels_seperated.xlsx
-├── day_44_channels_seperated.xlsx
+├── raw/
+│   ├── csv/                           # original exports (local only)
+│   │   ├── day1.12.8.21.csv
+│   │   ├── day3.12.10.21.csv
+│   │   ├── day20.12.28.21.csv
+│   │   └── day44.1.20.22.csv
+│   └── xlsx/                          # converted exports (local only)
+│       ├── day1.12.8.21.xlsx
+│       ├── day3.12.10.21.xlsx
+│       ├── day20.12.28.21.xlsx
+│       └── day44.1.20.22.xlsx
+├── channel_seperated/                 # generated in step 1 (local only)
+│   ├── day_1_channels_seperated.xlsx
+│   ├── day_3_channels_seperated.xlsx
+│   ├── day_20_channels_seperated.xlsx
+│   └── day_44_channels_seperated.xlsx
 ├── combined_channels.xlsx             # generated in step 2 (local only)
 └── examples/                          # tracked synthetic format examples
     ├── sample_export.csv
@@ -106,7 +114,7 @@ data/
     └── sample_combined_channels.xlsx
 ```
 
-The `.gitignore` excludes CSV and Excel data throughout the repository except for the three explicitly named examples.
+The raw CSV, converted Excel and channel-separated directories contain only empty `.gitkeep` placeholders on GitHub. The `.gitignore` excludes CSV and Excel data throughout the repository except for the three explicitly named examples.
 
 The notebook then adds two derived sheets to the workbook:
 - `pv_daily` — Daily total wheel counts per channel
@@ -118,9 +126,11 @@ Each channel sheet contains the columns `Int`, `Ch`, `Date`, `Time`, `Wheel (cou
 
 The three examples use the same fabricated dates, interval IDs and wheel counts, with the column names, timestamp formats and workbook structure modeled on the original CSV exports, converted Excel inputs and combined workbook. No experimental rows or original export metadata are included.
 
-- [Sample original CSV export](data/examples/sample_export.csv): the original instrument format, with 26 placeholder metadata rows, the header on row 27, a combined timestamp column, an unused trailing field, and 30 synthetic observations.
-- [Sample converted export](data/examples/sample_export.xlsx): 26 placeholder metadata rows, the header on row 27 and 30 synthetic records (three five-minute intervals across ten channels).
-- [Sample combined workbook](data/examples/sample_combined_channels.xlsx): the same synthetic records organized into `Channel_1`–`Channel_10`, with the timestamp split into `Date` and `Time`. Each channel has three observations.
+- [Sample original CSV export](data/examples/sample_export.csv): represents a file in `data/raw/csv/` before conversion: the original instrument format, with 26 placeholder metadata rows, the header on row 27, a combined timestamp column, an unused trailing field, and 30 synthetic observations.
+- [Sample converted export](data/examples/sample_export.xlsx): represents a file in `data/raw/xlsx/` after CSV-to-Excel conversion and before channel separation; contains 26 placeholder metadata rows, the header on row 27 and 30 synthetic records (three five-minute intervals across ten channels).
+- [Sample combined workbook](data/examples/sample_combined_channels.xlsx): represents `data/combined_channels.xlsx`, the output of aggregation and input to the main analysis notebook; contains the same synthetic records organized into `Channel_1`–`Channel_10`, with the timestamp split into `Date` and `Time`. Each channel has three observations.
+
+There is no separate example file for `data/channel_seperated/`; the combined example illustrates the same per-channel sheet structure, but represents the final consolidated workbook rather than a single dated intermediate export.
 
 **Before preprocessing (converted Excel input, selected synthetic rows):**
 
