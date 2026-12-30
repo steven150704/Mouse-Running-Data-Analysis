@@ -4,6 +4,7 @@
 *.xls
 
 # Only these fabricated, schema-matched examples may be tracked.
+!/data/examples/sample_export.csv
 !/data/examples/sample_export.xlsx
 !/data/examples/sample_combined_channels.xlsx
 

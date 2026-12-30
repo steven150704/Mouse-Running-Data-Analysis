@@ -42,7 +42,7 @@ A 24-hour actogram for Channel 1 after excluding zero-activity dates. Each row r
 
 Voluntary wheel-running activity was recorded across ten mouse recording channels at nominal five-minute intervals. The recordings were exported on four collection dates: December 8, December 10, and December 28, 2021, and January 20, 2022 (study days 1, 3, 20, and 44, respectively). These dates identify the exports, not four isolated days of activity. The instrument exported CSV files containing timestamped wheel counts and cumulative wheel counts, with records from multiple channels in each export. The CSVs were converted to Excel workbooks for convenient inspection; those Excel copies are the inputs to the preprocessing notebook.
 
-The original CSV exports, their Excel copies, and actual generated workbooks are not included in this repository. Keep them locally in `data/`. The only Excel files tracked on GitHub are the small, synthetic examples below.
+The original CSV exports, their Excel copies, and actual generated workbooks are not included in this repository. Keep them locally in `data/`. The only data files tracked on GitHub are the small, synthetic examples below.
 
 ### Preprocessing Pipeline
 
@@ -97,11 +97,12 @@ data/
 ├── day_44_channels_seperated.xlsx
 ├── combined_channels.xlsx             # generated in step 2 (local only)
 └── examples/                          # tracked synthetic format examples
+    ├── sample_export.csv
     ├── sample_export.xlsx
     └── sample_combined_channels.xlsx
 ```
 
-The `.gitignore` excludes CSV and Excel data throughout the repository except for the two explicitly named examples.
+The `.gitignore` excludes CSV and Excel data throughout the repository except for the three explicitly named examples.
 
 The notebook then adds two derived sheets to the workbook:
 - `pv_daily` — Daily total wheel counts per channel
@@ -111,8 +112,9 @@ Each channel sheet contains the columns `Int`, `Ch`, `Date`, `Time`, `Wheel (cou
 
 ### Sample Data Formats
 
-The two examples use fabricated dates, interval IDs and wheel counts, with the column names, timestamp types and workbook structure modeled on the converted Excel inputs and combined workbook. No experimental rows or original export metadata are included.
+The three examples use the same fabricated dates, interval IDs and wheel counts, with the column names, timestamp formats and workbook structure modeled on the original CSV exports, converted Excel inputs and combined workbook. No experimental rows or original export metadata are included.
 
+- [Sample original CSV export](data/examples/sample_export.csv): the original instrument format, with 26 placeholder metadata rows, the header on row 27, a combined timestamp column, an unused trailing field, and 30 synthetic observations.
 - [Sample converted export](data/examples/sample_export.xlsx): 26 placeholder metadata rows, the header on row 27 and 30 synthetic records (three five-minute intervals across ten channels).
 - [Sample combined workbook](data/examples/sample_combined_channels.xlsx): the same synthetic records organized into `Channel_1`–`Channel_10`, with the timestamp split into `Date` and `Time`. Each channel has three observations.
 
