@@ -1,4 +1,4 @@
-# Mouse Wheel Running — Circadian Activity Analysis
+# Mouse Wheel Running: Circadian Activity Analysis
 
 An exploratory analysis of voluntary wheel-running activity recorded across ten mice. The goal was to examine what the activity data could show about daily patterns, circadian rhythms, and differences between individual recording channels, without assuming known phenotypes or predefined behavioral groups.
 
@@ -14,7 +14,7 @@ Observed mean wheel counts per five-minute interval, grouped by clock hour, and 
 
 ### PCA of activity profiles
 
-An exploratory comparison of channels using standardized activity features from the original dataset (including zero-activity dates). The first two principal components explain 91.5% of the variance in the features included in this analysis. The plot is descriptive and should not be interpreted as evidence of established behavioral or phenotypic groups.
+An exploratory comparison of channels using standardized activity features from the original dataset (including zero-activity dates). The first two principal components explain a combined 91.5% of the variance in the features included in this analysis. The plot is descriptive and should not be interpreted as evidence of established behavioral or phenotypic groups.
 
 ![PCA scores and feature loadings for activity profiles](images/pca_profiles.png)
 
@@ -30,7 +30,7 @@ A 24-hour actogram for Channel 1 after excluding zero-activity dates. Each row r
 
 | File | Description |
 |------|-------------|
-| `circadian_analysis.ipynb` | Main analysis notebook — data cleaning, pivot tables, modeling, and visualization |
+| `circadian_analysis.ipynb` | Main analysis notebook: data cleaning, pivot tables, modeling, and visualization |
 | `raw_data_processing/separate_channels.ipynb` | Separates the original dated Excel exports into individual channel sheets |
 | `raw_data_processing/agg.py` | Merges channel-separated workbooks into `combined_channels.xlsx` |
 | `images/` | Selected figures exported from the notebook for the README |
