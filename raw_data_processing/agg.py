@@ -1,13 +1,13 @@
-# Merge the channel-separated Excel exports produced by the preprocessing
+# Merge the channel-separated Excel workbooks produced by the preprocessing
 # notebook into one chronologically sorted workbook. Raw data is not included.
 
 import pandas as pd
 from pathlib import Path
 
 # The preprocessing notebook writes the channel-separated workbooks to
-# the repository root, which is also where the main notebook reads its input.
+# data/ at the repository root, which is also where the main notebook reads its input.
 # Resolving relative to this script makes the command independent of cwd.
-folder = Path(__file__).resolve().parent.parent
+folder = Path(__file__).resolve().parent.parent / "data"
 output_file = folder / "combined_channels.xlsx"
 
 # Select only the intermediate workbooks, not the original dated exports,

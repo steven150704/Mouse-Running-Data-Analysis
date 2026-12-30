@@ -31,43 +31,45 @@ A 24-hour actogram for Channel 1 after excluding zero-activity dates. Each row r
 | File | Description |
 |------|-------------|
 | `circadian_analysis.ipynb` | Main analysis notebook: data cleaning, pivot tables, modeling, and visualization |
-| `raw_data_processing/separate_channels.ipynb` | Separates the original dated Excel exports into individual channel sheets |
-| `raw_data_processing/agg.py` | Merges channel-separated workbooks into `combined_channels.xlsx` |
+| `raw_data_processing/separate_channels.ipynb` | Separates the dated Excel copies of the original CSV exports into individual channel sheets |
+| `raw_data_processing/agg.py` | Merges channel-separated workbooks into `data/combined_channels.xlsx` |
+| `data/` | Local input, intermediate and combined workbooks; includes synthetic format examples in `data/examples/` |
 | `images/` | Selected figures exported from the notebook for the README |
 
 ## Data Availability and Preparation
 
 ### Data Collection
 
-Voluntary wheel-running activity was recorded across ten mouse recording channels at nominal five-minute intervals. The recordings were exported on four collection dates: December 8, December 10, and December 28, 2021, and January 20, 2022 (study days 1, 3, 20, and 44, respectively). These dates identify the exports, not four isolated days of activity. The dated files contain timestamped wheel counts and cumulative wheel counts, with records from multiple channels in each export.
+Voluntary wheel-running activity was recorded across ten mouse recording channels at nominal five-minute intervals. The recordings were exported on four collection dates: December 8, December 10, and December 28, 2021, and January 20, 2022 (study days 1, 3, 20, and 44, respectively). These dates identify the exports, not four isolated days of activity. The instrument exported CSV files containing timestamped wheel counts and cumulative wheel counts, with records from multiple channels in each export. The CSVs were converted to Excel workbooks for convenient inspection; those Excel copies are the inputs to the preprocessing notebook.
 
-The original exports and generated workbooks are not included in this repository. The preprocessing code documents how the analysis input was prepared.
+The original CSV exports, their Excel copies, and actual generated workbooks are not included in this repository. Keep them locally in `data/`. The only Excel files tracked on GitHub are the small, synthetic examples below.
 
 ### Preprocessing Pipeline
 
 ```mermaid
 flowchart TD
-    A[Original dated Excel exports] --> B[separate_channels.ipynb]
-    B --> C[Channel-separated workbooks]
+    R[Original dated CSV exports] --> A[data/ - converted Excel workbooks]
+    A --> B[separate_channels.ipynb]
+    B --> C[data/ - channel-separated workbooks]
     C --> D[agg.py]
-    D --> E[combined_channels.xlsx]
+    D --> E[data/combined_channels.xlsx]
     E --> F[circadian_analysis.ipynb]
     F --> G[Statistical analysis and visualizations]
 ```
 
 **Step 1: Separate recording channels (`raw_data_processing/separate_channels.ipynb`)**
 
-- Read the four original dated Excel exports, skipping the first 26 rows of export metadata.
+- Read the four dated Excel copies from `data/`, skipping the first 26 rows of export metadata.
 - Group the records in each export by channel number (`Ch`).
 - Split the original timestamp into separate `Date` and `Time` columns.
-- Write one intermediate workbook per export, with a separate sheet for each recording channel (`Channel_1` through `Channel_10`).
+- Write one intermediate workbook per export to `data/`, with a separate sheet for each recording channel (`Channel_1` through `Channel_10`).
 
 **Step 2: Combine and organize recordings (`raw_data_processing/agg.py`)**
 
 - Read only the channel-separated intermediate workbooks and check that each contains the expected ten channel sheets and six columns per sheet.
 - Standardize date formatting and concatenate the records belonging to the same channel across the four exports.
 - Sort each channel's records chronologically using the combined date and time.
-- Save the ten consolidated channel sheets in a single workbook, `combined_channels.xlsx`.
+- Save the ten consolidated channel sheets in a single workbook, `data/combined_channels.xlsx`.
 
 These preprocessing steps organize the recorded data without performing the statistical modeling or zero-activity date filtering, which take place in the main analysis notebook.
 
@@ -75,19 +77,63 @@ These preprocessing steps organize the recorded data without performing the stat
 
 The combined workbook is the input to the main notebook, where activity summaries, statistical models, and visualizations are generated.
 
-To reproduce the preprocessing locally, place the original dated Excel exports in the repository root, run `raw_data_processing/separate_channels.ipynb` from the repository root or preprocessing directory, then run the following command from the repository root:
+To reproduce the preprocessing locally, open each original CSV and save it as an Excel workbook (`.xlsx`), preserving the 26 metadata rows and the five named data columns shown in the example below. The unused trailing CSV delimiter does not belong in the Excel table. Ensure the `Time` column is stored as Excel timestamps. Place the four converted workbooks in `data/` using the filenames shown below (or update the input filenames in the preprocessing notebook for a different dataset). Run `raw_data_processing/separate_channels.ipynb` from the repository root or preprocessing directory, then run the following command from the repository root:
 
 ```bash
 python raw_data_processing/agg.py
 ```
 
-The intermediate workbooks and final combined workbook are written to the repository root. Open `circadian_analysis.ipynb` from that directory after preprocessing is complete. All Excel files are kept locally and are not distributed in this repository.
+The intermediate workbooks and final combined workbook are written to `data/`. Open `circadian_analysis.ipynb` from the repository root after preprocessing is complete. The expected local layout is:
+
+```text
+data/
+├── day1.12.8.21.xlsx                  # converted CSV exports (local only)
+├── day3.12.10.21.xlsx
+├── day20.12.28.21.xlsx
+├── day44.1.20.22.xlsx
+├── day_1_channels_seperated.xlsx       # generated in step 1 (local only)
+├── day_3_channels_seperated.xlsx
+├── day_20_channels_seperated.xlsx
+├── day_44_channels_seperated.xlsx
+├── combined_channels.xlsx             # generated in step 2 (local only)
+└── examples/                          # tracked synthetic format examples
+    ├── sample_export.xlsx
+    └── sample_combined_channels.xlsx
+```
+
+The `.gitignore` excludes CSV and Excel data throughout the repository except for the two explicitly named examples.
 
 The notebook then adds two derived sheets to the workbook:
 - `pv_daily` — Daily total wheel counts per channel
 - `pv_hourly` — Hourly total wheel counts per channel
 
 Each channel sheet contains the columns `Int`, `Ch`, `Date`, `Time`, `Wheel (counts)`, and `Wheel Accum (counts)`.
+
+### Sample Data Formats
+
+The two examples use fabricated dates, interval IDs and wheel counts, with the column names, timestamp types and workbook structure modeled on the converted Excel inputs and combined workbook. No experimental rows or original export metadata are included.
+
+- [Sample converted export](data/examples/sample_export.xlsx): 26 placeholder metadata rows, the header on row 27 and 30 synthetic records (three five-minute intervals across ten channels).
+- [Sample combined workbook](data/examples/sample_combined_channels.xlsx): the same synthetic records organized into `Channel_1`–`Channel_10`, with the timestamp split into `Date` and `Time`. Each channel has three observations.
+
+**Before preprocessing (converted Excel input, selected synthetic rows):**
+
+| Int | Ch | Time | Wheel (counts) | Wheel Accum (counts) |
+|---:|---:|---|---:|---:|
+| 1 | 1 | 01/01/2000 00:00:00 | 2 | 2 |
+| 1 | 2 | 01/01/2000 00:00:00 | 3 | 3 |
+| 2 | 1 | 01/01/2000 00:05:00 | 0 | 2 |
+| 3 | 1 | 01/01/2000 00:10:00 | 4 | 6 |
+
+**After preprocessing (`Channel_1` sheet):**
+
+| Int | Ch | Date | Time | Wheel (counts) | Wheel Accum (counts) |
+|---:|---:|---|---|---:|---:|
+| 1 | 1 | 01/01/2000 | 00:00:00 | 2 | 2 |
+| 2 | 1 | 01/01/2000 | 00:05:00 | 0 | 2 |
+| 3 | 1 | 01/01/2000 | 00:10:00 | 4 | 6 |
+
+These examples illustrate the file transformation only. They are isolated in `data/examples/` and are not read automatically by the preprocessing or analysis code. They are too small to reproduce the statistical analyses and figures, which require the full original recordings.
 
 ---
 
@@ -100,7 +146,7 @@ Each channel sheet contains the columns `Int`, `Ch`, `Date`, `Time`, `Wheel (cou
 ### 2. Activity Summaries
 - **Daily pivot** — total wheel counts per channel per calendar date.
 - **Hourly pivot** — total wheel counts per channel per hour of day (0 = midnight, 23 = 11 PM).
-- Both tables are saved back to `combined_channels.xlsx` as new sheets.
+- Both tables are saved back to `data/combined_channels.xlsx` as new sheets.
 
 ### 3. Circadian Modeling
 - Fits a single-component cosinor curve to each channel's mean five-minute wheel counts grouped by clock hour.
@@ -145,9 +191,9 @@ The requirements file includes the libraries needed for preprocessing, statistic
 
 ## Usage
 
-1. Recreate or obtain `combined_channels.xlsx` as described in [Data Availability and Preparation](#data-availability-and-preparation), then place it in the same directory as `circadian_analysis.ipynb`.
-2. Open the notebook and run all cells in order.
-3. Pivot table sheets (`pv_daily`, `pv_hourly`) will be written back to the Excel file.
+1. Recreate or obtain `combined_channels.xlsx` as described in [Data Availability and Preparation](#data-availability-and-preparation), then place it in `data/`.
+2. Open `circadian_analysis.ipynb` from the repository root and run all cells in order.
+3. Pivot table sheets (`pv_daily`, `pv_hourly`) will be written back to `data/combined_channels.xlsx`.
 4. Plots render inline in the notebook; the selected figures in `images/` are exported copies for the README.
 
-The artifact-removal section splits data at `2022-01-14`. Adjust this cutoff date and the vivarium light schedule (`lights_off=19`, `lights_on=7`) to match the experimental setup before re-running the models.
+Zero-activity dates are identified automatically across all ten channels. Adjust the assumed light/dark schedule in the modeling features and actogram settings (`lights_off=19`, `lights_on=7`) if using a different experimental setup.
